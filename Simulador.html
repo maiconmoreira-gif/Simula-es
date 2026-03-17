@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Instrumentação Industrial - Malha de Nível</title>
+<style>
+body{font-family:Arial;margin:40px;background:#f5f5f5}
+.container{max-width:1100px;margin:auto;background:white;padding:30px;border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,0.1)}
+
+.system{display:flex;justify-content:center;align-items:center;gap:60px;margin-top:30px}
+
+.tank{width:220px;height:300px;border:3px solid #333;position:relative;background:#eaeaea;border-radius:6px}
+.water{position:absolute;bottom:0;width:100%;background:#4aa3ff;height:50%;transition:height 0.2s}
+.outlet{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);width:70px;height:12px;background:#777;border-radius:4px}
+
+.pipe-group{display:flex;flex-direction:column;align-items:center}
+.pipe-in{width:8px;height:70px;background:#777;border-radius:4px}
+.valve{width:70px;height:28px;background:#d9534f;border-radius:6px;margin:5px 0;color:white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;transition:background 0.2s}
+.pipe-connection{width:8px;height:40px;background:#777;border-radius:4px}
+
+.instrument{border:2px solid #333;border-radius:6px;padding:10px 14px;text-align:center;background:#fafafa;width:100px}
+.title{font-weight:bold}
+
+.column{display:flex;flex-direction:column;align-items:center;gap:40px}
+
+.controls{margin-top:30px}
+label{display:block;margin-top:10px}
+.value{font-weight:bold}
+.status{margin-top:10px;font-weight:bold}
+
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Malha de Controle de Nível (Instrumentação)</h2>
+<p>Representação de uma malha com instrumentos industriais.</p>
+
+<div class="system">
+
+<div class="column">
+<div class="instrument">
+<div class="title">LIC</div>
+<div>Controlador</div>
+</div>
+
+<div class="instrument">
+<div class="title">LT</div>
+<div>Transmissor</div>
+</div>
+</div>
+
+<div class="column">
+
+<div class="pipe-group">
+<div class="pipe-in" id="pipeTop"></div>
+<div id="valve" class="valve">LV</div>
+<div class="pipe-connection" id="pipeBottom"></div>
+</div>
+
+<div class="tank">
+<div id="water" class="water"></div>
+<div class="outlet"></div>
+</div>
+
+</div>
+
+</div>
+
+<div class="controls">
+
+<label>Set Point (SP): <span id="spValue" class="value">50</span>%</label>
+<input id="sp" type="range" min="0" max="100" value="50">
+
+<label>Nível (PV): <span id="pvValue" class="value">50</span>%</label>
+
+<label>Abertura da válvula (MV): <span id="mvValue" class="value">0</span>%</label>
+
+<label>Abertura manual da válvula: <span id="manualValue" class="value">0</span>%</label>
+<input id="manual" type="range" min="0" max="100" value="0">
+
+<button onclick="toggleControl()">Automático / Manual</button>
+
+<div id="status" class="status">Modo: Automático</div>
+
+</div>
+</div>
+
+<script>
+let level = 50
+let sp = 50
+let mv = 0
+let manualMV = 0
+let auto = true
+let integral = 0
+let prevError = 0
+
+const water = document.getElementById('water')
+const valve = document.getElementById('valve')
+const pipeTop = document.getElementById('pipeTop')
+const pipeBottom = document.getElementById('pipeBottom')
+const spSlider = document.getElementById('sp')
+const manualSlider = document.getElementById('manual')
+
+function updateDisplay(){
+water.style.height = level + "%"
+
+document.getElementById('pvValue').innerText = level.toFixed(1)
+document.getElementById('spValue').innerText = sp
+
+document.getElementById('mvValue').innerText = mv.toFixed(1)
+document.getElementById('manualValue').innerText = manualMV.toFixed(1)
+
+let currentMV = auto ? mv : manualMV
+
+// muda cor da válvula e tubulação
+if(currentMV > 5){
+valve.style.background = "#0275d8" // azul
+pipeTop.style.background = "#0275d8"
+pipeBottom.style.background = "#0275d8"
+} else {
+valve.style.background = "#d9534f" // vermelho
+pipeTop.style.background = "#777"
+pipeBottom.style.background = "#777"
+}
+}
+
+spSlider.oninput = function(){
+sp = Number(this.value)
+}
+
+manualSlider.oninput = function(){
+manualMV = Number(this.value)
+}
+
+function toggleControl(){
+auto = !auto
+
+document.getElementById('status').innerText = auto ? "Modo: Automático" : "Modo: Manual"
+}
+
+function simulate(){
+
+if(auto){
+let error = sp - level
+
+// controlador PI mais suave
+integral += error * 0.02
+let derivative = (error - prevError) * 0.1
+
+mv = (error * 0.6) + integral - derivative
+
+prevError = error
+
+if(mv>100) mv=100
+if(mv<0) mv=0
+
+} else {
+mv = manualMV
+}
+
+level += mv * 0.03
+level -= 0.12
+
+if(level>100) level=100
+if(level<0) level=0
+
+updateDisplay()
+}
+
+setInterval(simulate,100)
+updateDisplay()
+</script>
+
+</body>
+</html>
